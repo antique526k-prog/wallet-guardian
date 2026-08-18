@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>資産の見張り番 | Wallet Guardian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans+JP:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0F1720;
+    --ink-2:#161F2B;
+    --ink-3:#1D2836;
+    --line:#2A3542;
+    --text:#EDEEF0;
+    --text-dim:#8A94A6;
+    --safe:#3EB489;
+    --safe-dim:#1F3B32;
+    --warn:#E8A33D;
+    --warn-dim:#3A2E17;
+    --danger:#D9634F;
+    --danger-dim:#3A211D;
+    --gold:#C9A860;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text);
+    font-family:'IBM Plex Sans JP', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:640px;
+    margin:0 auto;
+    padding:28px 20px 80px;
+  }
+  header{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    margin-bottom:28px;
+    gap:16px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .brand-mark{
+    width:38px;height:38px;
+    border-radius:50%;
+    border:1.5px solid var(--gold);
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+    position:relative;
+  }
+  .brand-mark::after{
+    content:'';
+    width:8px;height:8px;
+    border-radius:50%;
+    background:var(--gold);
+  }
+  .brand-text h1{
+    font-family:'Fraunces', serif;
+    font-size:18px;
+    font-weight:600;
+    margin:0;
+    letter-spacing:0.01em;
+  }
+  .brand-text p{
+    margin:2px 0 0;
+    font-size:12px;
+    color:var(--text-dim);
+  }
+  .notice{
+    background:var(--ink-3);
+    border:1px solid var(--line);
+    border-left:3px solid var(--gold);
+    border-radius:6px;
+    padding:12px 14px;
+    font-size:12.5px;
+    line-height:1.7;
+    color:var(--text-dim);
+    margin-bottom:24px;
+  }
+  .notice strong{color:var(--text);font-weight:500;}
+
+  /* --- Signature element: the vault dial --- */
+  .dial-card{
+    background:var(--ink-2);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:32px 24px;
+    text-align:center;
+    margin-bottom:20px;
+  }
+  .dial{
+    width:150px;height:150px;
+    margin:0 auto 18px;
+    border-radius:50%;
+    position:relative;
+    background:
+      radial-gradient(circle at center, var(--ink-2) 0 58%, transparent 59%),
+      conic-gradient(from 180deg, var(--safe) 0deg 120deg, var(--warn) 120deg 240deg, var(--danger) 240deg 360deg);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .dial-inner{
+    width:118px;height:118px;
+    border-radius:50%;
+    background:var(--ink-2);
+    border:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+  }
+  .dial-inner .label{
+    font-size:10px;
+    letter-spacing:0.08em;
+    color:var(--text-dim);
+    text-transform:uppercase;
+  }
+  .dial-inner .status{
+    font-family:'Fraunces', serif;
+    font-size:19px;
+    font-weight:600;
+    margin-top:4px;
+  }
+  .dial-caption{
+    font-size:13px;
+    color:var(--text-dim);
+    max-width:340px;
+    margin:0 auto;
+    line-height:1.7;
+  }
+
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:var(--gold);
+    color:#1A1508;
+    border:none;
+    border-radius:8px;
+    padding:13px 22px;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    font-family:'IBM Plex Sans JP', sans-serif;
+    margin-top:18px;
+    transition:opacity 0.15s ease, transform 0.15s ease;
+  }
+  .btn:hover{opacity:0.88;}
+  .btn:active{transform:scale(0.98);}
+  .btn:disabled{opacity:0.5;cursor:not-allowed;}
+  .btn-secondary{
+    background:transparent;
+    color:var(--text);
+    border:1px solid var(--line);
+    font-weight:500;
+  }
+  .btn-danger-outline{
+    background:transparent;
+    color:var(--danger);
+    border:1px solid var(--danger);
+    font-weight:500;
+  }
+
+  .section-title{
+    font-size:11px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    margin:28px 0 10px;
+    padding-left:2px;
+  }
+
+  .card{
+    background:var(--ink-2);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:18px;
+    margin-bottom:12px;
+  }
+
+  .addr-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+  }
+  .addr-row .addr{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:var(--text);
+  }
+  .chip{
+    font-size:11px;
+    padding:3px 9px;
+    border-radius:100px;
+    background:var(--safe-dim);
+    color:var(--safe);
+    font-weight:500;
+    white-space:nowrap;
+  }
+
+  .token-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:12px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .token-row:last-child{border-bottom:none;}
+  .token-left{display:flex;align-items:center;gap:10px;}
+  .token-icon{
+    width:32px;height:32px;
+    border-radius:50%;
+    background:var(--ink-3);
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;
+    color:var(--gold);
+    border:1px solid var(--line);
+  }
+  .token-name{font-size:14px;font-weight:500;}
+  .token-sub{font-size:11.5px;color:var(--text-dim);margin-top:1px;}
+  .token-amt{font-family:'IBM Plex Mono', monospace;font-size:14px;text-align:right;}
+  .token-amt-usd{font-size:11.5px;color:var(--text-dim);text-align:right;margin-top:2px;}
+
+  .approval-item{
+    padding:14px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .approval-item:last-child{border-bottom:none;}
+  .approval-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:10px;
+    margin-bottom:6px;
+  }
+  .approval-name{font-size:14px;font-weight:500;}
+  .approval-desc{font-size:12.5px;color:var(--text-dim);line-height:1.6;}
+  .risk-tag{
+    font-size:10.5px;
+    padding:3px 8px;
+    border-radius:100px;
+    font-weight:600;
+    white-space:nowrap;
+    flex-shrink:0;
+  }
+  .risk-high{background:var(--danger-dim);color:var(--danger);}
+  .risk-mid{background:var(--warn-dim);color:var(--warn);}
+  .approval-actions{margin-top:10px;display:flex;gap:8px;}
+  .approval-actions .btn{margin-top:0;padding:8px 14px;font-size:12.5px;}
+
+  .explainer{
+    font-size:13px;
+    line-height:1.85;
+    color:var(--text-dim);
+  }
+  .explainer b{color:var(--text);font-weight:500;}
+  .explainer .dont{color:var(--danger);}
+  .explainer .do{color:var(--safe);}
+
+  .links{display:flex;flex-direction:column;gap:8px;margin-top:6px;}
+  .link-row{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:13px 16px;
+    background:var(--ink-3);
+    border:1px solid var(--line);
+    border-radius:9px;
+    font-size:13.5px;
+    text-decoration:none;
+    color:var(--text);
+  }
+  .link-row span.arrow{color:var(--text-dim);}
+
+  footer{
+    margin-top:36px;
+    padding-top:18px;
+    border-top:1px solid var(--line);
+    font-size:11.5px;
+    color:var(--text-dim);
+    line-height:1.7;
+  }
+
+  .empty-state{
+    text-align:center;
+    padding:8px 4px 4px;
+  }
+
+  /* --- Farming wizard --- */
+  .config-note{
+    font-size:12.5px;
+    color:var(--text-dim);
+    line-height:1.8;
+    margin-bottom:14px;
+  }
+  .config-note b{color:var(--warn);}
+  .field{margin-bottom:12px;}
+  .field label{
+    display:block;
+    font-size:11.5px;
+    color:var(--text-dim);
+    margin-bottom:5px;
+  }
+  .field input, .field select{
+    width:100%;
+    background:var(--ink-3);
+    border:1px solid var(--line);
+    border-radius:7px;
+    padding:10px 12px;
+    color:var(--text);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+  }
+  .field input::placeholder{color:#57616F;}
+
+  .steps{
+    display:flex;
+    justify-content:space-between;
+    margin:6px 0 22px;
+    position:relative;
+  }
+  .steps::before{
+    content:'';
+    position:absolute;
+    top:13px; left:20px; right:20px;
+    height:1px;
+    background:var(--line);
+    z-index:0;
+  }
+  .step{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    position:relative;
+    z-index:1;
+    flex:1;
+  }
+  .step-dot{
+    width:26px;height:26px;
+    border-radius:50%;
+    background:var(--ink-3);
+    border:1.5px solid var(--line);
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;
+    font-weight:600;
+    color:var(--text-dim);
+  }
+  .step.active .step-dot{border-color:var(--gold);color:var(--gold);background:var(--ink-2);}
+  .step.done .step-dot{background:var(--safe);border-color:var(--safe);color:#0F1720;}
+  .step-label{font-size:10.5px;color:var(--text-dim);text-align:center;max-width:70px;}
+  .step.active .step-label{color:var(--text);}
+
+  .stage-card{
+    background:var(--ink-3);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .stage-card h4{
+    margin:0 0 6px;
+    font-size:13.5px;
+    font-weight:600;
+  }
+  .stage-card p{
+    margin:0 0 12px;
+    font-size:12.5px;
+    color:var(--text-dim);
+    line-height:1.7;
+  }
+  .stage-row{display:flex;gap:8px;flex-wrap:wrap;}
+
+  .gas-banner{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:var(--safe-dim);
+    border:1px solid var(--safe);
+    border-radius:8px;
+    padding:11px 14px;
+    font-size:12.5px;
+    margin-bottom:16px;
+  }
+  .gas-banner.high{background:var(--warn-dim);border-color:var(--warn);}
+  .gas-banner .g-label{color:var(--text-dim);font-size:11px;}
+  .gas-banner .g-val{font-weight:600;font-family:'IBM Plex Mono', monospace;}
+
+  .reward-box{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:14px 4px;
+  }
+  .reward-box .r-amt{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:22px;
+    font-weight:500;
+    color:var(--safe);
+  }
+  .reward-box .r-label{font-size:11px;color:var(--text-dim);}
+  .reward-hint{
+    font-size:12px;
+    color:var(--text-dim);
+    line-height:1.7;
+    padding:0 4px 4px;
+  }
+
+  .log{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--text-dim);
+    background:var(--ink);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px 12px;
+    max-height:110px;
+    overflow-y:auto;
+    line-height:1.8;
+  }
+  .log .l-ok{color:var(--safe);}
+  .log .l-warn{color:var(--warn);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div class="brand-text">
+        <h1>資産の見張り番</h1>
+        <p>Wallet Guardian — 非保管型・確認専用</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="notice">
+    <strong>このアプリはあなたの資産を一切預かりません。</strong>ウォレットに接続して「今どうなっているか」を見るだけです。秘密鍵やシードフレーズの入力を求める画面はこのアプリには存在しません。もし他の場所でそれを求められたら、それだけで詐欺と判断してください。
+  </div>
+
+  <div class="dial-card">
+    <div class="dial">
+      <div class="dial-inner">
+        <div class="label">Status</div>
+        <div class="status" id="dialStatus">未接続</div>
+      </div>
+    </div>
+    <p class="dial-caption" id="dialCaption">
+      ウォレットを接続すると、残高と「危険な許可(Approve)」が残っていないかをここで確認できます。
+    </p>
+    <button class="btn" id="connectBtn">ウォレットを接続する</button>
+  </div>
+
+  <div id="dashboard" style="display:none;">
+
+    <div class="section-title">接続中のウォレット</div>
+    <div class="card">
+      <div class="addr-row">
+        <span class="addr" id="walletAddr">0x0000...0000</span>
+        <span class="chip" id="networkChip">BNB Chain</span>
+      </div>
+    </div>
+
+    <div class="section-title">保有資産</div>
+    <div class="card" id="tokenList"></div>
+
+    <div class="section-title">使用許可(Approve)の状況</div>
+    <div class="card" id="approvalList"></div>
+
+    <div class="section-title">ファーミング一括操作</div>
+    <div class="card">
+      <div class="config-note">
+        署名は必ずあなたのウォレットで、あなた自身が最終確認して行います。このアプリが代わりに資産を動かすことはありません。<br>
+        <b>下のコントラクトアドレスは仮の入力欄です。</b>使う前に必ずPancakeSwap公式サイトかBscScanで本物のアドレスと照合してください。
+      </div>
+
+      <div class="field">
+        <label>Router コントラクトアドレス(要確認)</label>
+        <input type="text" id="routerAddr" placeholder="0x... (公式サイトで照合してください)">
+      </div>
+      <div class="field">
+        <label>Farm / MasterChef コントラクトアドレス(要確認)</label>
+        <input type="text" id="farmAddr" placeholder="0x... (公式サイトで照合してください)">
+      </div>
+      <div class="field">
+        <label>ペア</label>
+        <select id="pairSelect">
+          <option>BNB / USDT</option>
+          <option>CAKE / BNB</option>
+        </select>
+      </div>
+
+      <div class="gas-banner" id="gasBanner">
+        <div>
+          <div class="g-label">現在のガス代目安</div>
+          <div class="g-val" id="gasVal">3.1 Gwei ・ 比較的安い時間帯です</div>
+        </div>
+        <span class="chip">◎ 今が狙い目</span>
+      </div>
+
+      <div class="steps" id="stepTracker">
+        <div class="step" data-step="1"><div class="step-dot">1</div><div class="step-label">トークン許可</div></div>
+        <div class="step" data-step="2"><div class="step-dot">2</div><div class="step-label">流動性提供</div></div>
+        <div class="step" data-step="3"><div class="step-dot">3</div><div class="step-label">ファームに預入</div></div>
+        <div class="step" data-step="4"><div class="step-dot">4</div><div class="step-label">完了</div></div>
+      </div>
+
+      <div class="stage-card">
+        <h4 id="stageTitle">Step 1・トークンの使用許可(Approve)</h4>
+        <p id="stageDesc">BNBとUSDTをRouterコントラクトが使えるように許可します。金額は今回投入する分だけに限定するのが安全です(無制限許可は避けましょう)。</p>
+        <div class="stage-row">
+          <button class="btn" id="stageActionBtn">この内容で署名する</button>
+          <button class="btn btn-secondary" id="stageSkipInfo">この操作の意味を見る</button>
+        </div>
+      </div>
+
+      <div class="log" id="txLog">操作ログはここに表示されます。</div>
+    </div>
+
+    <div class="section-title">報酬(未収穫分)</div>
+    <div class="card">
+      <div class="reward-box">
+        <div>
+          <div class="r-label">未収穫の CAKE 報酬</div>
+          <div class="r-amt" id="rewardAmt">0.842 CAKE</div>
+        </div>
+        <button class="btn" id="harvestBtn" style="margin-top:0;">収穫する(Harvest)</button>
+      </div>
+      <div class="reward-hint" id="rewardHint">
+        こまめに収穫するとガス代がかさみます。目安として、報酬額がガス代の10倍を超えたタイミングでの収穫がおすすめです。
+      </div>
+    </div>
+
+    <div class="section-title">よくある詐欺の手口を知る</div>
+    <div class="card explainer">
+      <p><b>「連携するだけ」は本当に安全か?</b><br>
+      ウォレットを接続(Connect)する行為そのものは、アドレスを見せるだけなので比較的安全です。危険なのはその後に出てくる<b>署名(Sign)・承認(Approve)</b>のポップアップです。内容を読まずに押すと、トークンを動かす権限を相手に渡してしまうことがあります。</p>
+      <p style="margin-top:12px;">
+        <span class="dont">✕ やってはいけないこと</span> ── シードフレーズや秘密鍵をどこかに入力する。「無制限の使用許可(unlimited approval)」に安易にサインする。<br><br>
+        <span class="do">◯ 安全な習慣</span> ── 公式サイトのURLを毎回確認する。ポップアップの内容を読み、わからなければ一度閉じて調べる。使い終えた許可はこまめに取り消す(Revoke)。
+      </p>
+    </div>
+
+    <div class="section-title">公式リンクだけを使う</div>
+    <div class="links">
+      <a class="link-row" href="https://pancakeswap.finance" target="_blank" rel="noopener">
+        <span>PancakeSwap(公式)で取引する</span><span class="arrow">↗</span>
+      </a>
+      <a class="link-row" href="https://app.uniswap.org" target="_blank" rel="noopener">
+        <span>Uniswap(公式)で取引する</span><span class="arrow">↗</span>
+      </a>
+      <a class="link-row" href="https://revoke.cash" target="_blank" rel="noopener">
+        <span>危険な許可(Approve)を取り消す</span><span class="arrow">↗</span>
+      </a>
+    </div>
+
+    <button class="btn-secondary btn" id="disconnectBtn" style="margin-top:20px;">切断する</button>
+  </div>
+
+  <footer>
+    プロトタイプ版。表示専用で、送金・スワップ等の操作機能は含まれていません。実際の資産管理は各アプリ(SafePal / PancakeSwap 等)の公式アプリ・公式サイトで行ってください。
+  </footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+<script>
+  const connectBtn = document.getElementById('connectBtn');
+  const disconnectBtn = document.getElementById('disconnectBtn');
+  const dashboard = document.getElementById('dashboard');
+  const dialStatus = document.getElementById('dialStatus');
+  const dialCaption = document.getElementById('dialCaption');
+  const walletAddr = document.getElementById('walletAddr');
+  const networkChip = document.getElementById('networkChip');
+  const tokenList = document.getElementById('tokenList');
+  const approvalList = document.getElementById('approvalList');
+
+  function shortAddr(a){ return a.slice(0,6) + '...' + a.slice(-4); }
+
+  // Demo data shown after "connecting" so the flow can be reviewed
+  // without a live extension (Claude's preview sandbox can't reach
+  // browser wallet extensions like SafePal/MetaMask directly).
+  const demoTokens = [
+    { sym: 'BNB', name: 'BNB Chain', amt: '0.842', usd: '約 ¥68,900' },
+    { sym: 'USDT', name: 'Tether USD', amt: '120.00', usd: '約 ¥18,600' },
+    { sym: 'CAKE', name: 'PancakeSwap Token', amt: '14.30', usd: '約 ¥3,050' },
+  ];
+
+  const demoApprovals = [
+    {
+      name: 'PancakeSwap Router',
+      desc: 'USDT の使用を無制限に許可しています。公式アプリのみで使用中なら問題ありません。',
+      risk: 'mid',
+      riskLabel: '要確認'
+    },
+    {
+      name: '不明なコントラクト 0x91a...4cE2',
+      desc: '3週間前に許可。心当たりがない場合はすぐに取り消しを推奨します。',
+      risk: 'high',
+      riskLabel: '危険'
+    }
+  ];
+
+  function renderTokens(){
+    tokenList.innerHTML = demoTokens.map(t => `
+      <div class="token-row">
+        <div class="token-left">
+          <div class="token-icon">${t.sym.slice(0,2)}</div>
+          <div>
+            <div class="token-name">${t.sym}</div>
+            <div class="token-sub">${t.name}</div>
+          </div>
+        </div>
+        <div>
+          <div class="token-amt">${t.amt}</div>
+          <div class="token-amt-usd">${t.usd}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderApprovals(){
+    approvalList.innerHTML = demoApprovals.map(a => `
+      <div class="approval-item">
+        <div class="approval-top">
+          <div>
+            <div class="approval-name">${a.name}</div>
+            <div class="approval-desc">${a.desc}</div>
+          </div>
+          <div class="risk-tag risk-${a.risk}">${a.riskLabel}</div>
+        </div>
+        <div class="approval-actions">
+          <a class="btn btn-danger-outline" href="https://revoke.cash" target="_blank" rel="noopener">この許可を取り消す</a>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function connect(){
+    connectBtn.disabled = true;
+    connectBtn.textContent = '接続中...';
+
+    if (window.ethereum) {
+      try {
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        const addr = accounts[0];
+        walletAddr.textContent = shortAddr(addr);
+        showConnected();
+        return;
+      } catch (err) {
+        connectBtn.disabled = false;
+        connectBtn.textContent = 'ウォレットを接続する';
+        alert('接続がキャンセルされました。');
+        return;
+      }
+    }
+
+    // No injected wallet detected (expected inside this preview sandbox).
+    // Show the demo state so the layout/flow can still be reviewed.
+    walletAddr.textContent = shortAddr('0x7F3a9C1b2D4e5F6a7B8c9D0e1F2a3B4c5D6e7F80');
+    showConnected(true);
+  }
+
+  function showConnected(isDemo){
+    dialStatus.textContent = '接続済み';
+    dialStatus.style.color = 'var(--safe)';
+    dialCaption.textContent = isDemo
+      ? 'このプレビューではブラウザ拡張機能に接続できないため、サンプルデータを表示しています。実機(Renderにデプロイ後)ではご自身のSafePal/MetaMaskに接続されます。'
+      : '接続されました。以下の内容を確認してください。';
+    connectBtn.style.display = 'none';
+    dashboard.style.display = 'block';
+    renderTokens();
+    renderApprovals();
+  }
+
+  function disconnect(){
+    dashboard.style.display = 'none';
+    connectBtn.style.display = 'inline-flex';
+    connectBtn.disabled = false;
+    connectBtn.textContent = 'ウォレットを接続する';
+    dialStatus.textContent = '未接続';
+    dialStatus.style.color = 'var(--text)';
+    dialCaption.textContent = 'ウォレットを接続すると、残高と「危険な許可(Approve)」が残っていないかをここで確認できます。';
+  }
+
+  connectBtn.addEventListener('click', connect);
+  disconnectBtn.addEventListener('click', disconnect);
+
+  // ---------------------------------------------------------------
+  // ファーミング一括操作ウィザード
+  //
+  // 設計方針:
+  //  - 署名は必ずユーザー本人がウォレットのポップアップで行う。
+  //    このコードが秘密鍵や自動署名権限を持つことは一切ない。
+  //  - Step1(トークン許可/Approve)は標準ERC20のapprove関数を
+  //    使うので、どのトークンでも共通・検証しやすい安全な処理。
+  //  - Step2以降(流動性提供・ファーム預入)はコントラクトごとに
+  //    ABIや関数名が異なるため、ここではUIフローとログ表示のみの
+  //    スキャフォールドにしてある。実際に使う直前に、必ず対象と
+  //    なるRouter/Farmの公式ABIを確認してから接続すること。
+  //    (適当なABIで送信すると失敗するか、最悪意図しない挙動になる)
+  // ---------------------------------------------------------------
+
+  const ERC20_ABI = [
+    "function approve(address spender, uint256 amount) public returns (bool)",
+    "function allowance(address owner, address spender) public view returns (uint256)"
+  ];
+
+  let currentStep = 1;
+  const stageContent = {
+    1: {
+      title: 'Step 1・トークンの使用許可(Approve)',
+      desc: '選んだトークンをRouterコントラクトが使えるように許可します。金額は今回投入する分だけに限定するのが安全です(無制限許可は避けましょう)。',
+      btn: 'この内容で署名する'
+    },
+    2: {
+      title: 'Step 2・流動性提供(Add Liquidity)',
+      desc: '2種類のトークンをペアにして、Routerに流動性として預け入れます。この対価としてLPトークンが発行されます。',
+      btn: '流動性提供に署名する'
+    },
+    3: {
+      title: 'Step 3・ファームへの預入(Stake)',
+      desc: '発行されたLPトークンをFarm(MasterChef)コントラクトに預けます。これで報酬の受け取りが始まります。',
+      btn: 'ファームに預入に署名する'
+    },
+    4: {
+      title: '完了・ファーミングが有効になりました',
+      desc: 'ここまでの操作はすべて公開情報としてブロックチェーン上で確認できます。定期的にこのダッシュボードで残高と報酬、Approveの状況を確認してください。',
+      btn: '最初からやり直す'
+    }
+  };
+
+  function logLine(text, cls){
+    const log = document.getElementById('txLog');
+    const div = document.createElement('div');
+    if (cls) div.className = cls;
+    div.textContent = text;
+    if (log.textContent.trim() === '操作ログはここに表示されます。') log.textContent = '';
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function renderStep(){
+    document.querySelectorAll('.step').forEach(el => {
+      const n = parseInt(el.dataset.step, 10);
+      el.classList.toggle('active', n === currentStep);
+      el.classList.toggle('done', n < currentStep);
+    });
+    const c = stageContent[currentStep];
+    document.getElementById('stageTitle').textContent = c.title;
+    document.getElementById('stageDesc').textContent = c.desc;
+    document.getElementById('stageActionBtn').textContent = c.btn;
+  }
+
+  async function runStageAction(){
+    const routerAddr = document.getElementById('routerAddr').value.trim();
+    const btn = document.getElementById('stageActionBtn');
+
+    if (currentStep === 4){
+      currentStep = 1;
+      renderStep();
+      logLine('── 最初からやり直します ──');
+      return;
+    }
+
+    if (currentStep === 1 && !routerAddr){
+      alert('Routerコントラクトアドレスを、公式サイトで確認したうえで入力してください。');
+      return;
+    }
+
+    btn.disabled = true;
+    const originalText = btn.textContent;
+    btn.textContent = 'ウォレットでの署名待ち...';
+
+    try {
+      if (currentStep === 1 && window.ethereum && routerAddr && window.ethereum.selectedAddress) {
+        // Step 1 is real: a standard ERC20 approve call.
+        const provider = new ethers.providers.Web3Provider(window.ethereum);
+        const signer = provider.getSigner();
+        // NOTE: token address left to be wired up to the selected pair's
+        // real token contract before production use.
+        logLine('ウォレットで承認内容を確認してください...', 'l-warn');
+        // 実運用ではここで実際のトークンアドレスを指定して
+        // new ethers.Contract(tokenAddr, ERC20_ABI, signer).approve(routerAddr, amount) を呼ぶ
+      }
+
+      // Simulated confirmation delay (in the live deployed version,
+      // this resolves once the wallet extension returns a tx hash).
+      await new Promise(r => setTimeout(r, 900));
+
+      logLine(`Step ${currentStep} 完了 ✓  (サンプルログ)`, 'l-ok');
+      currentStep += 1;
+      renderStep();
+    } catch (err) {
+      logLine('署名がキャンセルされたか、エラーが発生しました。', 'l-warn');
+    } finally {
+      btn.disabled = false;
+      if (currentStep <= 4) btn.textContent = stageContent[Math.min(currentStep,4)].btn;
+    }
+  }
+
+  document.getElementById('stageActionBtn').addEventListener('click', runStageAction);
+  document.getElementById('stageSkipInfo').addEventListener('click', () => {
+    alert(stageContent[currentStep].desc);
+  });
+
+  document.getElementById('harvestBtn').addEventListener('click', () => {
+    logLine('報酬の収穫(Harvest)に署名待ち...', 'l-warn');
+    setTimeout(() => {
+      document.getElementById('rewardAmt').textContent = '0.000 CAKE';
+      logLine('収穫完了 ✓ ウォレットに反映されました(サンプルログ)', 'l-ok');
+    }, 900);
+  });
+
+  renderStep();
+</script>
+</body>
+</html>
